@@ -208,6 +208,49 @@ fun RateBars(
     }
 }
 
+/** Bars for plain counts, scaled to the largest, with each number written above. */
+@Composable
+fun CountBars(entries: List<Pair<String, Int>>, modifier: Modifier = Modifier) {
+    val most = entries.maxOfOrNull { it.second }?.coerceAtLeast(1) ?: return
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        entries.forEach { (label, value) ->
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = "$value",
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+                Spacer(Modifier.height(3.dp))
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height((72f * value / most).dp.coerceAtLeast(2.dp))
+                        .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
+                        .background(
+                            if (value == 0) {
+                                MaterialTheme.colorScheme.surfaceVariant
+                            } else {
+                                MaterialTheme.colorScheme.primary
+                            },
+                        ),
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
 /** A labelled horizontal meter, for a rate against its own 100%. */
 @Composable
 fun RateRow(label: String, rate: Float, detail: String, modifier: Modifier = Modifier) {

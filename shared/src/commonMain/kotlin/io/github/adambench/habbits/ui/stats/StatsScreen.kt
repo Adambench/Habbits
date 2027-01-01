@@ -49,6 +49,8 @@ fun StatsScreen(
     modifier: Modifier = Modifier,
 ) {
     val s by model.state.collectAsState()
+    val yearCounts by model.yearCounts.collectAsState()
+    var showYear by remember { mutableStateOf(false) }
     var selectedDay by remember { mutableStateOf<LocalDate?>(null) }
     var detailHabitId by remember { mutableStateOf<String?>(null) }
 
@@ -73,6 +75,17 @@ fun StatsScreen(
                     modifier = Modifier.weight(1f),
                 )
                 Pill("Done", filled = false, onClick = onDone)
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Pill("Overview", filled = !showYear, onClick = { showYear = false })
+                Pill("Yearly count", filled = showYear, onClick = { showYear = true })
+            }
+
+            if (showYear) {
+                yearCounts?.let { YearCountsView(it, onSelectYear = model::selectYear) }
+                    ?: Text("Working…", style = MaterialTheme.typography.bodyMedium)
+                return@Column
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -199,7 +212,7 @@ fun StatsScreen(
 }
 
 @Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
+internal fun Section(title: String, content: @Composable () -> Unit) {
     Column {
         Text(
             text = title.uppercase(),
@@ -213,7 +226,7 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Tile(value: String, label: String, modifier: Modifier = Modifier) {
+internal fun Tile(value: String, label: String, modifier: Modifier = Modifier) {
     Column(
         modifier
             .clip(RoundedCornerShape(12.dp))
@@ -300,7 +313,7 @@ private fun HabitRow(stat: HabitStat, showCategory: Boolean, onClick: () -> Unit
     }
 }
 
-private val HabitStatus.displayLabel: String
+internal val HabitStatus.displayLabel: String
     get() = when (this) {
         HabitStatus.Active -> "Active"
         HabitStatus.Sleeping -> "Asleep"
@@ -308,7 +321,7 @@ private val HabitStatus.displayLabel: String
     }
 
 @Composable
-private fun Pill(text: String, filled: Boolean, onClick: () -> Unit) {
+internal fun Pill(text: String, filled: Boolean, onClick: () -> Unit) {
     val accent = MaterialTheme.colorScheme.primary
     Box(
         Modifier

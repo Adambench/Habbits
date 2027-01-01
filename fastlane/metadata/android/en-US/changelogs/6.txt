@@ -1,0 +1,8 @@
+See how many times you did each habit in a year.
+
+Stats has a new "Yearly count" view. It shows the number of times you did every
+habit, the habits you did well, the ones you missed the most, and a count for
+each month. Tap a habit to see its months, and use the arrows to change year.
+In January it opens on the year that just ended.
+
+Your data carries over untouched.

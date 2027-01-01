@@ -6,8 +6,11 @@ import io.github.adambench.habbits.domain.stats.Completion
 import io.github.adambench.habbits.domain.stats.StatsCalculator
 import io.github.adambench.habbits.domain.stats.StatsRange
 import io.github.adambench.habbits.domain.stats.StatsSummary
+import io.github.adambench.habbits.domain.stats.YearCalculator
+import io.github.adambench.habbits.domain.stats.YearCounts
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,6 +30,13 @@ class StatsScreenModel(
         StatsSummary(range = StatsRange.Month, from = today(), to = today()),
     )
     val state: StateFlow<StatsSummary> = _state.asStateFlow()
+
+    private val _yearCounts = MutableStateFlow<YearCounts?>(null)
+    val yearCounts: StateFlow<YearCounts?> = _yearCounts.asStateFlow()
+
+    /** Null until a year is picked, so the default can follow the calendar. */
+    private var year: Int? = null
+    private var yearJob: Job? = null
 
     private var range = StatsRange.Month
 
@@ -67,6 +77,35 @@ class StatsScreenModel(
                 )
             }
             _state.value = summary
+            // After the backfill above, so both views read the same history.
+            refreshYear()
+        }
+    }
+
+    fun selectYear(year: Int) {
+        this.year = year
+        refreshYear()
+    }
+
+    /** Only reads. Nothing here writes to the database. */
+    private fun refreshYear() {
+        yearJob?.cancel()
+        yearJob = scope.launch {
+            val now = today()
+            _yearCounts.value = withContext(Dispatchers.Default) {
+                val earliest = entryDao.earliestDate()?.let { LocalDate.fromEpochDays(it) }
+                val shown = year ?: YearCalculator.defaultYear(now, earliest)
+                val rows = entryDao.getFrom(LocalDate(shown, 1, 1).toEpochDays())
+                YearCalculator.compute(
+                    habits = repository.getHabits(),
+                    completions = rows.map {
+                        Completion(LocalDate.fromEpochDays(it.date), it.habitId, it.value)
+                    },
+                    year = shown,
+                    today = now,
+                    earliest = earliest,
+                )
+            }
         }
     }
 }
